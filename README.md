@@ -15,6 +15,23 @@ Genera cada día un informe con:
 
 Es un bot de **análisis y recomendación**: no envía órdenes a ningún bróker.
 
+## Web automática diaria
+
+`python bot.py dashboard` genera una web interactiva en `docs/index.html` con 6 pestañas:
+**Resumen**, **Dónde invertir** (ranking filtrable y detalle de cada activo con gráfico),
+**Peligros** (de dónde sale el riesgo e historial), **¿Funciona?** (backtest con un veredicto honesto),
+**Histórico** (qué dijo el bot cada día y cómo le ha ido desde entonces) y **Guía**.
+
+GitHub la regenera sola cada día laborable a las 22:37 UTC con `.github/workflows/daily.yml`
+y la publica en GitHub Pages. Para activarlo:
+
+1. En GitHub: **Settings → Pages → Source: GitHub Actions**. GitHub Pages en un repositorio
+   privado requiere un plan de pago; con el plan gratuito, el repositorio tiene que ser público.
+2. **Actions → Informe diario → Run workflow** para la primera ejecución.
+3. La web queda en `https://<usuario>.github.io/trading-bot/`.
+
+Si Yahoo Finance rechaza la descarga ese día, la ejecución falla y la web conserva la versión anterior.
+
 ## Uso
 
 ```bash
@@ -24,6 +41,7 @@ python bot.py report --backtest      # informe + backtest
 python bot.py backtest               # solo backtest
 python bot.py report --config config.example.json   # tu capital y tus límites
 python bot.py report --demo          # prueba sin internet (datos SIMULADOS)
+python bot.py dashboard              # web interactiva en docs/index.html
 python -m pytest -q tests            # pruebas
 ```
 

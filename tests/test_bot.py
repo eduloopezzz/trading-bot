@@ -102,3 +102,24 @@ def test_config_rejects_unknown_key(tmp_path):
     p.write_text('{"capitl": 5}')
     with pytest.raises(ValueError):
         Config.load(str(p))
+
+
+def test_dashboard_builds(market, tmp_path):
+    import json
+    from tradingbot import dashboard
+    cfg, d, closes = market
+    snaps = {s: analysis.snapshot(d[s], d["SPY"]["close"]) for s in cfg.universe}
+    rows = sorted([(s, sn, risk.asset_warnings(s, sn)) for s, sn in snaps.items()], key=lambda r: -r[1]["score"])
+    ctx = {"date": "2026-01-01", "demo": True, "market": risk.market_dangers(closes, "SPY"), "rows": rows,
+           "plan": portfolio.orders(pd.Series({"SPY": 0.2}), snaps, 10000, 2.5), "names": cfg.universe,
+           "capital": 10000, "failed": [], "stale": [], "blocked": [], "benchmark": "SPY",
+           "backtest": backtest.run(closes, cfg, list(cfg.universe)), "_data": d, "_closes": closes}
+    page = dashboard.build(ctx, cfg, str(tmp_path))
+    html = page.read_text(encoding="utf-8")
+    assert "/*__DATA__*/null" not in html and "NaN" not in html
+    payload = json.loads((tmp_path / "data" / "latest.json").read_text(encoding="utf-8"))
+    assert len(payload["assets"]) == len(cfg.universe) and payload["backtest"]["verdict"]
+    # ejecutar dos veces el mismo día no duplica el histórico
+    dashboard.build(ctx, cfg, str(tmp_path))
+    hist = json.loads((tmp_path / "data" / "history_demo.json").read_text(encoding="utf-8"))
+    assert len(hist) == 1

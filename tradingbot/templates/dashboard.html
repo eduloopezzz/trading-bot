@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar de mercado</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f6f6f4;--surface:#ffffff;--surface-2:#f1f1ef;--ink:#191919;--ink-2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
+  --border:rgba(11,11,11,.10);--s1:#257de0;--s2:#f47230;--s3:#00b894;
+  --good:#0aac23;--warning:#fbb315;--serious:#f18a59;--critical:#dc3c3d;
+  --up:#006c10;--down:#b42318;--pos:#257de0;--neg:#ec4647;--mid:#efefef;--accent:#1b64be;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;--page:#0b0b0b;--surface:#191919;--surface-2:#232323;--ink:#efefef;--ink-2:#9c9c9c;--grid:#303030;--axis:#474747;
+    --border:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#00a888;--up:#53c556;--down:#f07a7a;--pos:#338ced;--neg:#eb6263;--mid:#383838;--accent:#6aabf1;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;--page:#0b0b0b;--surface:#191919;--surface-2:#232323;--ink:#efefef;--ink-2:#9c9c9c;--grid:#303030;--axis:#474747;
+  --border:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#00a888;--up:#53c556;--down:#f07a7a;--pos:#338ced;--neg:#eb6263;--mid:#383838;--accent:#6aabf1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;gap:16px;padding:14px 0 6px;flex-wrap:wrap}
+.top h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+.top .sub{color:var(--ink-2);font-size:13px}
+.top .sp{flex:1}
+button{font:inherit;color:inherit}
+.iconbtn{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;cursor:pointer;color:var(--ink-2);font-weight:550;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:hover{color:var(--ink)}
+main{padding:22px 0 60px}
+section.tab{display:none}section.tab.active{display:block}
+.banner{background:#fff3cd;color:#5c4400;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:550}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g21{grid-template-columns:2fr 1fr}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2,.g21{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px}
+.card h2{font-size:15px;margin:0 0 4px;font-weight:650}
+.card .hint{color:var(--ink-2);font-size:13px;margin:0 0 14px}
+h3{font-size:14px;margin:18px 0 8px}
+.tile .label{color:var(--ink-2);font-size:13px}
+.tile .value{font-size:28px;font-weight:650;line-height:1.2;margin-top:4px}
+.tile .note{color:var(--ink-2);font-size:12.5px;margin-top:4px}
+.regime{display:flex;align-items:center;gap:14px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);white-space:nowrap}
+.status i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.meter{position:relative;height:10px;border-radius:5px;margin:16px 0 6px;display:flex;gap:2px}
+.meter span{height:100%;border-radius:4px;opacity:.35}
+.meter .needle{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.meter-l{display:flex;justify-content:space-between;color:var(--ink-2);font-size:11.5px}
+.lead{font-size:16px;line-height:1.6;margin:0}
+ul.msgs{list-style:none;padding:0;margin:0}
+ul.msgs li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border)}
+ul.msgs li:first-child{border-top:0}
+.barlist .row{display:grid;grid-template-columns:minmax(120px,1.3fr) 3fr 70px;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border);cursor:pointer}
+.barlist .row:first-child{border-top:0}
+.barlist .row:hover{background:var(--surface-2)}
+.barlist .name b{display:block;font-size:14px}.barlist .name small{color:var(--ink-2)}
+.bar{height:14px;background:var(--surface-2);border-radius:4px;position:relative;overflow:hidden}
+.bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0}
+.barlist .row.rank{grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) auto}
+.barlist .row>*{min-width:0}
+@media (max-width:600px){.wrap{padding:0 12px}.card{padding:14px}.tile .value{font-size:22px}.barlist .row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto}.barlist .row.rank .sbar{display:none}.comp{grid-template-columns:110px 1fr 44px}.factor{grid-template-columns:1fr 1fr 48px}}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{color:var(--ink-2);font-weight:550;font-size:12.5px;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--surface)}
+th:hover{color:var(--ink)}
+td.l,th.l{text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
+tbody tr.sel{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.tablewrap{overflow:auto;max-height:640px}
+.up{color:var(--up)}.down{color:var(--down)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.chip{border:1px solid var(--border);background:var(--surface);padding:5px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+input[type=search]{font:inherit;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-width:180px}
+.score{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.sbar{width:60px;height:8px;background:var(--mid);border-radius:4px;position:relative}
+.sbar span{position:absolute;top:0;bottom:0;border-radius:3px}
+.sbar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--axis)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12.5px;display:none;z-index:5;white-space:nowrap}
+.chart .tip b{display:block;margin-bottom:3px}
+.chart .tip .k{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:4px 0 8px}
+.legend span:before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:middle}
+.legend span.dash:before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+.ranges{display:flex;gap:4px}
+.ranges button{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+.ranges button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.head .sp{flex:1}
+.comp{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;padding:5px 0;font-size:13.5px}
+.dbar{height:12px;background:var(--mid);border-radius:4px;position:relative}
+.dbar:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--axis)}
+.dbar span{position:absolute;top:0;bottom:0}
+.explain{margin:0;padding-left:18px}.explain li{margin:4px 0}
+.warnbox{border-left:3px solid var(--serious);background:var(--surface-2);padding:8px 12px;border-radius:0 8px 8px 0;margin-top:10px;font-size:13.5px}
+.empty{color:var(--ink-2);padding:30px;text-align:center}
+.factor{display:grid;grid-template-columns:minmax(150px,1fr) 2fr 60px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--border)}
+.factor:first-child{border-top:0}
+.factor small{display:block;color:var(--ink-2);font-size:12px;line-height:1.35}
+.glossary dt{font-weight:650;margin-top:14px}.glossary dd{margin:2px 0 0;color:var(--ink-2)}
+footer{color:var(--ink-2);font-size:12.5px;border-top:1px solid var(--border);padding:18px 0 40px}
+.mini{font-size:12.5px;color:var(--ink-2)}
+@media print{header nav,.iconbtn{display:none}section.tab{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>Radar de mercado</h1>
+      <span class="sub" id="subtitle"></span>
+      <span class="sp"></span>
+      <button class="iconbtn" id="themeBtn" type="button" aria-label="Cambiar tema claro u oscuro">◐ Tema</button>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<footer class="wrap">
+  Informe automático basado en indicadores técnicos y de riesgo. <b>No es asesoramiento financiero.</b>
+  Ningún sistema acierta siempre y las rentabilidades pasadas no garantizan las futuras. Invierte solo lo que puedas permitirte perder.
+  <div id="footmeta" style="margin-top:6px"></div>
+</footer>
+<script>
+const DATA = /*__DATA__*/null;
+
+/* ---------- utilidades ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v; else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "style" && typeof v === "object") { for (const [sk, sv] of Object.entries(v)) sk.startsWith("--") ? e.style.setProperty(sk, sv) : (e.style[sk] = sv); }
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+};
+const isNum = v => typeof v === "number" && isFinite(v);
+const pct = (v, d = 1, signed = true) => !isNum(v) ? "—" : (signed && v > 0 ? "+" : "") + (v * 100).toFixed(d).replace(".", ",") + "%";
+const num = (v, d = 2) => !isNum(v) ? "—" : v.toLocaleString("es-ES", {minimumFractionDigits: d, maximumFractionDigits: d});
+const money = v => !isNum(v) ? "—" : v.toLocaleString("es-ES", {maximumFractionDigits: 0});
+const delta = (v, d = 1) => h("span", {class: !isNum(v) || Math.abs(v) < 5e-4 ? "" : v > 0 ? "up" : "down"},
+  isNum(v) && Math.abs(v) >= 5e-4 ? (v > 0 ? "▲ " : "▼ ") : "", pct(v, d));
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fmtDate = s => { const [y, m, d] = s.split("-"); return `${d}/${m}/${y}`; };
+const MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+const REGIME = {
+  "FAVORABLE": {c: "--good", txt: "El mercado está tranquilo y en tendencia. Es un entorno en el que, históricamente, estar invertido ha compensado. Se puede usar la exposición completa."},
+  "NEUTRAL": {c: "--warning", txt: "Hay algunas señales de alerta, pero nada grave. Conviene invertir con algo de prudencia y dejar parte en liquidez."},
+  "PRECAUCIÓN": {c: "--serious", txt: "Varias señales de peligro a la vez. Es momento de reducir riesgo: invertir como mucho la mitad y respetar los stops."},
+  "DEFENSIVO": {c: "--critical", txt: "El mercado está en un entorno peligroso (tendencia bajista, miedo alto o estrés). Prioridad: proteger el capital. La mayor parte en liquidez."},
+};
+const LEVEL = {"ALTO": "--critical", "MEDIO": "--serious", "BAJO": "--good"};
+const SIGNAL = {"COMPRA FUERTE": "--good", "COMPRA": "--good", "NEUTRAL / MANTENER": "--warning", "DÉBIL / REDUCIR": "--serious", "EVITAR": "--critical", "SIN DATOS": "--axis"};
+const badge = (text, varName) => h("span", {class: "status"}, h("i", {style: {background: `var(${varName})`}}), text);
+
+/* ---------- gráfico de líneas con cruz y tooltip ---------- */
+function lineChart(host, {dates, series, height = 260, yfmt = v => num(v), hlines = [], bands = [], yMin, yMax}) {
+  host.innerHTML = "";
+  host.classList.add("chart");
+  const W = Math.max(host.clientWidth || 600, 280), H = height, m = {l: 52, r: 16, t: 10, b: 26};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, n = dates.length;
+  if (n < 2) { host.append(h("div", {class: "empty"}, "Sin datos suficientes")); return; }
+  let lo = Infinity, hi = -Infinity;
+  for (const s of series) for (const v of s.values) if (isNum(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  for (const l of hlines) { lo = Math.min(lo, l.y); hi = Math.max(hi, l.y); }
+  if (yMin != null) lo = yMin; if (yMax != null) hi = yMax;
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.06; if (yMin == null) lo -= pad; if (yMax == null) hi += pad;
+  const x = i => m.l + (i / (n - 1)) * iw, y = v => m.t + (1 - (v - lo) / (hi - lo)) * ih;
+  const NS = "http://www.w3.org/2000/svg";
+  const s = (tag, a = {}) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = s("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img"});
+  // bandas de régimen
+  for (const b of bands) svg.append(s("rect", {x: m.l, width: iw, y: y(Math.min(b.to, hi)), height: Math.max(0, y(Math.max(b.from, lo)) - y(Math.min(b.to, hi))), fill: b.color, opacity: .08}));
+  // rejilla Y
+  const ticks = 5;
+  for (let i = 0; i <= ticks; i++) {
+    const v = lo + (hi - lo) * i / ticks, yy = y(v);
+    svg.append(s("line", {x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: css("--grid"), "stroke-width": 1}));
+    const t = s("text", {x: m.l - 8, y: yy + 4, "text-anchor": "end", "font-size": 11, fill: css("--ink-2")}); t.textContent = yfmt(v); svg.append(t);
+  }
+  // eje X: etiquetas de mes/año
+  const span = (new Date(dates[n - 1]) - new Date(dates[0])) / 864e5;
+  let lastLabel = -1e9;
+  for (let i = 0; i < n; i++) {
+    const d = dates[i], prev = dates[i - 1];
+    const newPeriod = !prev || (span > 900 ? d.slice(0, 4) !== prev.slice(0, 4) : d.slice(0, 7) !== prev.slice(0, 7));
+    if (!newPeriod || x(i) - lastLabel < 64 || i === 0) continue;
+    lastLabel = x(i);
+    const label = span > 900 ? d.slice(0, 4) : MONTHS[+d.slice(5, 7) - 1] + (d.slice(5, 7) === "01" ? " " + d.slice(2, 4) : "");
+    const t = s("text", {x: x(i), y: H - 6, "text-anchor": "middle", "font-size": 11, fill: css("--ink-2")}); t.textContent = label; svg.append(t);
+  }
+  svg.append(s("line", {x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih, stroke: css("--axis")}));
+  for (const l of hlines) {
+    svg.append(s("line", {x1: m.l, x2: W - m.r, y1: y(l.y), y2: y(l.y), stroke: l.color || css("--ink-2"), "stroke-dasharray": "4 4", "stroke-width": 1.2}));
+    if (l.label) { const t = s("text", {x: W - m.r - 4, y: y(l.y) - 5, "text-anchor": "end", "font-size": 11, fill: css("--ink-2")}); t.textContent = l.label; svg.append(t); }
+  }
+  for (const se of series) {
+    let d = "", pen = false;
+    se.values.forEach((v, i) => { if (isNum(v)) { d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); pen = true; } else pen = false; });
+    svg.append(s("path", {d, fill: "none", stroke: css(se.color), "stroke-width": se.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": se.dash ? "5 4" : ""}));
+  }
+  const cross = s("line", {y1: m.t, y2: m.t + ih, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden"});
+  svg.append(cross);
+  const dots = series.map(se => { const c = s("circle", {r: 4.5, fill: css(se.color), stroke: css("--surface"), "stroke-width": 2, visibility: "hidden"}); svg.append(c); return c; });
+  const hit = s("rect", {x: m.l, y: 0, width: iw, height: H, fill: "transparent"}); svg.append(hit);
+  host.append(svg);
+  const tip = h("div", {class: "tip"}); host.append(tip);
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / iw * (n - 1))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = "";
+    tip.append(h("b", {}, fmtDate(dates[i])));
+    series.forEach((se, k) => {
+      const v = se.values[i];
+      if (isNum(v)) { dots[k].setAttribute("cx", x(i)); dots[k].setAttribute("cy", y(v)); dots[k].setAttribute("visibility", "visible"); }
+      else dots[k].setAttribute("visibility", "hidden");
+      tip.append(h("div", {}, h("span", {class: "k", style: {background: `var(${se.color})`}}), `${se.name}: `, h("b", {style: {display: "inline"}}, isNum(v) ? yfmt(v) : "—")));
+    });
+    tip.style.display = "block";
+    const tx = (x(i) / W) * r.width, tw = tip.offsetWidth;
+    tip.style.left = (tx + 14 + tw > r.width ? tx - tw - 14 : tx + 14) + "px"; tip.style.top = "8px";
+  };
+  const leave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); };
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", leave);
+}
+const legend = items => h("div", {class: "legend"}, items.map(i => h("span", {class: i.dash ? "dash" : "", style: {"--c": `var(${i.color})`}}, i.name)));
+function ranges(onPick, opts = [["3M", 63], ["6M", 126], ["1A", 252], ["Todo", 1e9]], initial = "1A") {
+  const box = h("div", {class: "ranges", role: "group", "aria-label": "Periodo"});
+  for (const [label, n] of opts) box.append(h("button", {type: "button", "aria-pressed": String(label === initial), onclick: e => {
+    box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", "false"));
+    e.currentTarget.setAttribute("aria-pressed", "true"); onPick(n);
+  }}, label));
+  return box;
+}
+const sliceLast = (arr, n) => arr.slice(Math.max(0, arr.length - n));
+
+/* ---------- pestañas ---------- */
+const TABS = [["resumen", "Resumen"], ["invertir", "Dónde invertir"], ["peligros", "Peligros"], ["backtest", "¿Funciona?"], ["historico", "Histórico"], ["guia", "Guía"]];
+const renderers = {};
+const redraws = {};
+function showTab(id) {
+  if (!TABS.some(t => t[0] === id)) id = "resumen";
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === id)));
+  document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + id));
+  if (redraws[id]) redraws[id]();
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+}
+
+/* ---------- RESUMEN ---------- */
+renderers.resumen = el => {
+  const M = DATA.market, R = REGIME[M.regime] || REGIME.NEUTRAL, plan = DATA.plan;
+  const meter = h("div", {class: "meter"},
+    h("span", {style: {flex: 25, background: "var(--good)"}}), h("span", {style: {flex: 20, background: "var(--warning)"}}),
+    h("span", {style: {flex: 20, background: "var(--serious)"}}), h("span", {style: {flex: 35, background: "var(--critical)"}}),
+    h("div", {class: "needle", style: {left: Math.min(100, M.score) + "%"}, title: `Riesgo ${M.score.toFixed(0)}`}));
+  const bench = DATA.assets.find(a => a.symbol === DATA.meta.benchmark);
+  el.append(
+    h("div", {class: "grid g21"},
+      h("div", {class: "card"},
+        h("div", {class: "regime"}, h("span", {class: "dot", style: {background: `var(${R.c})`}}),
+          h("div", {}, h("div", {class: "mini"}, "Situación del mercado hoy"), h("div", {style: {fontSize: "26px", fontWeight: 700}}, M.regime))),
+        meter, h("div", {class: "meter-l"}, h("span", {}, "0 · Tranquilo"), h("span", {}, `Riesgo ${M.score.toFixed(0)}/100`), h("span", {}, "100 · Peligro")),
+        h("p", {class: "lead", style: {marginTop: "16px"}}, R.txt)),
+      h("div", {class: "grid", style: {gridTemplateRows: "1fr 1fr"}},
+        h("div", {class: "card tile"}, h("div", {class: "label"}, "Invertir como máximo"), h("div", {class: "value"}, pct(M.exposure, 0, false)),
+          h("div", {class: "note"}, "del capital en activos de riesgo, según el nivel de peligro")),
+        h("div", {class: "card tile"}, h("div", {class: "label"}, "Propuesta de hoy"), h("div", {class: "value"}, `${plan.length} activos · ${pct(DATA.cash, 0, false)} liquidez`),
+          h("div", {class: "note"}, `Sobre un capital de referencia de ${money(DATA.meta.capital)}`)))),
+  );
+  el.append(h("div", {class: "grid g4", style: {marginTop: "16px"}},
+    ...[[DATA.meta.benchmark + " hoy", bench && delta(bench.chg_1d, 2), "S&P 500, variación diaria"],
+        [DATA.meta.benchmark + " 1 mes", bench && delta(bench.chg_1m), "variación último mes"],
+        ["Activos en tendencia", `${DATA.assets.filter(a => a.components.trend > 0).length} de ${DATA.assets.length}`, "con tendencia alcista"],
+        ["Avisos de riesgo", String(M.messages.filter(x => x.nivel !== "BAJO").length), "señales de peligro activas"]]
+      .map(([l, v, n]) => h("div", {class: "card tile"}, h("div", {class: "label"}, l), h("div", {class: "value"}, v || "—"), h("div", {class: "note"}, n)))));
+
+  const maxW = Math.max(0.01, ...plan.map(o => o.weight), DATA.cash);
+  const planCard = h("div", {class: "card"}, h("h2", {}, "Dónde invertir hoy"),
+    h("p", {class: "hint"}, "Reparto propuesto. Pulsa un activo para ver por qué lo elige."));
+  if (!plan.length) planCard.append(h("div", {class: "empty"}, "Hoy ningún activo cumple los criterios. Recomendación: liquidez."));
+  const bl = h("div", {class: "barlist"});
+  for (const o of plan) {
+    const a = DATA.assets.find(x => x.symbol === o.symbol);
+    bl.append(h("div", {class: "row", onclick: () => openAsset(o.symbol), title: "Ver detalle"},
+      h("div", {class: "name"}, h("b", {}, o.symbol), h("small", {}, a ? a.name : "")),
+      h("div", {}, h("div", {class: "bar"}, h("span", {style: {width: (o.weight / maxW * 100) + "%", background: "var(--s1)"}})),
+        h("div", {class: "mini", style: {marginTop: "3px"}}, `${money(o.amount)} · ${o.qty} uds a ${num(o.price)} · stop ${num(o.stop)}`)),
+      h("div", {class: "num"}, h("b", {}, pct(o.weight, 1, false)))));
+  }
+  if (plan.length) bl.append(h("div", {class: "row", style: {cursor: "default"}},
+    h("div", {class: "name"}, h("b", {}, "Liquidez"), h("small", {}, "cuenta remunerada / monetario")),
+    h("div", {}, h("div", {class: "bar"}, h("span", {style: {width: (DATA.cash / maxW * 100) + "%", background: "var(--axis)"}}))),
+    h("div", {class: "num"}, h("b", {}, pct(DATA.cash, 1, false)))));
+  planCard.append(bl);
+
+  const dangers = h("div", {class: "card"}, h("h2", {}, "Peligros principales"), h("p", {class: "hint"}, "Lo que vigila el bot ahora mismo."),
+    h("ul", {class: "msgs"}, M.messages.slice(0, 5).map(x => h("li", {}, badge(x.nivel, LEVEL[x.nivel] || "--axis"), h("span", {}, x.texto)))),
+    h("button", {class: "iconbtn", style: {marginTop: "10px"}, onclick: () => showTab("peligros")}, "Ver todos los peligros →"));
+  el.append(h("div", {class: "grid g2", style: {marginTop: "16px"}}, planCard, dangers));
+
+  const list = (title, items) => h("div", {class: "card"}, h("h2", {}, title),
+    h("div", {class: "barlist"}, items.map(a => h("div", {class: "row rank", onclick: () => openAsset(a.symbol)},
+      h("div", {class: "name"}, h("b", {}, a.symbol), h("small", {}, a.name)),
+      h("div", {}, badge(a.signal, SIGNAL[a.signal])), h("div", {class: "num"}, scoreCell(a.score))))));
+  el.append(h("div", {class: "grid g2", style: {marginTop: "16px"}},
+    list("Los más fuertes", DATA.assets.slice(0, 5)), list("Los más débiles", DATA.assets.slice(-5).reverse())));
+};
+function scoreCell(v) {
+  const w = Math.min(1, Math.abs(v)) * 50;
+  return h("span", {class: "score"}, h("span", {class: "sbar", "aria-hidden": "true"},
+    h("span", {style: {left: v >= 0 ? "50%" : (50 - w) + "%", width: w + "%", background: v >= 0 ? "var(--pos)" : "var(--neg)"}})),
+    (v > 0 ? "+" : "") + num(v, 2));
+}
+
+/* ---------- DÓNDE INVERTIR ---------- */
+let currentAsset = null;
+function openAsset(sym) { currentAsset = sym; showTab("invertir"); renderDetail(); document.getElementById("detail").scrollIntoView({behavior: "smooth", block: "start"}); }
+renderers.invertir = el => {
+  let cat = "Todos", q = "", sortKey = "score", sortDir = -1;
+  const COLS = [["symbol", "Activo", "l"], ["signal", "Señal", "l"], ["score", "Puntuación"], ["chg_1d", "1 día"], ["chg_1m", "1 mes"],
+                ["chg_3m", "3 meses"], ["chg_12m", "12 meses"], ["rsi", "RSI"], ["vol", "Volatilidad"], ["dist_sma200", "vs media 200"], ["warnings", "Avisos", "l"]];
+  const chips = h("div", {class: "chips"});
+  const tbody = h("tbody");
+  const thead = h("thead", {}, h("tr", {}, COLS.map(([k, label, cls]) => h("th", {class: cls, onclick: () => { sortDir = sortKey === k ? -sortDir : -1; sortKey = k; draw(); }}, label))));
+  const draw = () => {
+    chips.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.cat === cat)));
+    thead.querySelectorAll("th").forEach((th, i) => { th.textContent = COLS[i][1] + (COLS[i][0] === sortKey ? (sortDir < 0 ? " ↓" : " ↑") : ""); });
+    const rows = DATA.assets.filter(a => (cat === "Todos" || a.category === cat) && (!q || (a.symbol + " " + a.name).toLowerCase().includes(q)))
+      .sort((a, b) => { const va = sortKey === "warnings" ? a.warnings.length : a[sortKey], vb = sortKey === "warnings" ? b.warnings.length : b[sortKey];
+        if (typeof va === "string") return sortDir * va.localeCompare(vb); return sortDir * ((isNum(va) ? va : -1e9) - (isNum(vb) ? vb : -1e9)); });
+    tbody.innerHTML = "";
+    for (const a of rows) tbody.append(h("tr", {class: a.symbol === currentAsset ? "sel" : "", onclick: () => { currentAsset = a.symbol; draw(); renderDetail(); }},
+      h("td", {class: "l"}, h("b", {}, a.symbol), " ", h("span", {class: "mini"}, a.name), a.in_plan ? h("span", {class: "mini", style: {color: "var(--accent)", fontWeight: 650}}, " · en cartera") : null),
+      h("td", {class: "l"}, badge(a.signal, SIGNAL[a.signal])), h("td", {}, scoreCell(a.score)),
+      h("td", {}, delta(a.chg_1d)), h("td", {}, delta(a.chg_1m)), h("td", {}, delta(a.chg_3m)), h("td", {}, delta(a.chg_12m)),
+      h("td", {}, num(a.rsi, 0)), h("td", {}, pct(a.vol, 0, false)), h("td", {}, delta(a.dist_sma200)),
+      h("td", {class: "l mini", style: {whiteSpace: "normal", minWidth: "160px"}}, a.warnings.length ? "⚠ " + a.warnings.join("; ") : "—")));
+    if (!rows.length) tbody.append(h("tr", {}, h("td", {colspan: COLS.length, class: "empty"}, "Ningún activo coincide con el filtro")));
+  };
+  for (const c of ["Todos", ...DATA.categories]) chips.append(h("button", {type: "button", class: "chip", "data-cat": c, onclick: () => { cat = c; draw(); }}, c));
+  chips.append(h("input", {type: "search", placeholder: "Buscar activo…", "aria-label": "Buscar activo", oninput: e => { q = e.target.value.toLowerCase(); draw(); }}));
+  el.append(h("div", {class: "card"}, h("h2", {}, "Ranking de activos"),
+    h("p", {class: "hint"}, "Puntuación de −1 (evitar) a +1 (comprar). Pulsa una columna para ordenar y una fila para ver el detalle."),
+    chips, h("div", {class: "tablewrap"}, h("table", {}, thead, tbody))));
+  el.append(h("div", {id: "detail", style: {marginTop: "16px"}}));
+  draw();
+  if (!currentAsset) currentAsset = (DATA.plan[0] || DATA.assets[0] || {}).symbol;
+  renderDetail();
+  redraws.invertir = () => { draw(); renderDetail(); };
+};
+let detailRange = 252;
+function renderDetail() {
+  const box = document.getElementById("detail"); if (!box) return;
+  const a = DATA.assets.find(x => x.symbol === currentAsset); box.innerHTML = ""; if (!a) return;
+  const chartBox = h("div");
+  const drawChart = () => {
+    const c = a.chart, n = Math.min(detailRange, c.dates.length);
+    const hl = a.plan ? [{y: a.plan.stop, label: "stop " + num(a.plan.stop), color: css("--critical")}] : [];
+    lineChart(chartBox, {dates: sliceLast(c.dates, n), height: 300, hlines: hl, series: [
+      {name: "Precio", values: sliceLast(c.close, n), color: "--s1"},
+      {name: "Media 50", values: sliceLast(c.sma50, n), color: "--s2", width: 1.6},
+      {name: "Media 200", values: sliceLast(c.sma200, n), color: "--s3", width: 1.6, dash: true}]});
+  };
+  const comps = [["trend", "Tendencia", "35%"], ["momentum", "Momentum", "35%"], ["relative", "Fuerza vs " + DATA.meta.benchmark, "15%"], ["short_term", "Corto plazo", "15%"]];
+  box.append(h("div", {class: "card"},
+    h("div", {class: "head"}, h("h2", {style: {fontSize: "20px", margin: 0}}, `${a.symbol} · ${a.name}`), badge(a.signal, SIGNAL[a.signal]),
+      a.in_plan ? badge("En la cartera de hoy", "--s1") : null, h("span", {class: "sp"}),
+      ranges(n => { detailRange = n; drawChart(); }, undefined, ({63: "3M", 126: "6M", 252: "1A"})[detailRange] || "Todo")),
+    h("div", {class: "grid g4", style: {margin: "10px 0"}},
+      ...[["Precio", num(a.price)], ["Puntuación", (a.score > 0 ? "+" : "") + num(a.score, 2)], ["RSI (14)", num(a.rsi, 0)], ["Volatilidad anual", pct(a.vol, 0, false)]]
+        .map(([l, v]) => h("div", {class: "tile"}, h("div", {class: "label"}, l), h("div", {class: "value", style: {fontSize: "22px"}}, v)))),
+    legend([{name: "Precio", color: "--s1"}, {name: "Media 50 sesiones", color: "--s2"}, {name: "Media 200 sesiones", color: "--s3", dash: true}]
+      .concat(a.plan ? [{name: "Stop propuesto", color: "--critical", dash: true}] : [])),
+    chartBox,
+    h("div", {class: "grid g2", style: {marginTop: "14px"}},
+      h("div", {}, h("h3", {}, "¿Por qué esta puntuación?"), h("ul", {class: "explain"}, a.explain.map(t => h("li", {}, t))),
+        a.warnings.length ? h("div", {class: "warnbox"}, h("b", {}, "⚠ Avisos: "), a.warnings.join("; ")) : null,
+        a.plan ? h("div", {class: "warnbox", style: {borderLeftColor: "var(--s1)"}}, h("b", {}, "Propuesta: "),
+          `${pct(a.plan.weight, 1, false)} del capital (${money(a.plan.amount)}), ${a.plan.qty} unidades a ${num(a.plan.price)}. `,
+          `Stop en ${num(a.plan.stop)}: si cae ahí, vender. Riesgo máximo ≈ ${pct(a.plan.risk_pct_capital, 2, false)} del capital.`) : null),
+      h("div", {}, h("h3", {}, "Componentes de la puntuación"),
+        ...comps.map(([k, l, w]) => { const v = a.components[k] || 0, wd = Math.min(1, Math.abs(v)) * 50;
+          return h("div", {class: "comp"}, h("span", {}, l, h("span", {class: "mini"}, " · " + w)),
+            h("div", {class: "dbar", title: num(v, 2)}, h("span", {style: {left: v >= 0 ? "50%" : (50 - wd) + "%", width: wd + "%", background: v >= 0 ? "var(--pos)" : "var(--neg)", borderRadius: v >= 0 ? "0 4px 4px 0" : "4px 0 0 4px"}})),
+            h("span", {class: "num"}, (v > 0 ? "+" : "") + num(v, 2))); }),
+        h("div", {class: "mini", style: {marginTop: "6px"}}, "Azul = a favor, rojo = en contra. La puntuación final es la media ponderada."),
+        h("h3", {}, "Rentabilidades"),
+        h("div", {class: "grid g4"}, ...[["1 día", a.chg_1d], ["1 mes", a.chg_1m], ["3 meses", a.chg_3m], ["12 meses", a.chg_12m]]
+          .map(([l, v]) => h("div", {class: "tile"}, h("div", {class: "label"}, l), h("div", {style: {fontSize: "17px", fontWeight: 650}}, delta(v))))),
+        h("div", {class: "mini", style: {marginTop: "8px"}}, `Distancia a la media de 200: ${pct(a.dist_sma200)} · Caída desde máximos: ${pct(a.drawdown)}`)))));
+  requestAnimationFrame(drawChart);
+}
+
+/* ---------- PELIGROS ---------- */
+renderers.peligros = el => {
+  const M = DATA.market, R = REGIME[M.regime] || REGIME.NEUTRAL;
+  el.append(h("div", {class: "grid g2"},
+    h("div", {class: "card"}, h("h2", {}, "Señales activas"), h("p", {class: "hint"}, "Explicación en lenguaje llano de lo que preocupa hoy."),
+      h("ul", {class: "msgs"}, M.messages.map(x => h("li", {}, badge(x.nivel, LEVEL[x.nivel] || "--axis"), h("span", {}, x.texto))))),
+    h("div", {class: "card"}, h("h2", {}, `De dónde sale el riesgo (${M.score.toFixed(0)}/100)`),
+      h("p", {class: "hint"}, "Cada factor suma puntos de peligro hasta su máximo. Suma total limitada a 100."),
+      h("div", {}, M.factors.map(f => h("div", {class: "factor"},
+        h("div", {}, h("b", {style: {fontSize: "13.5px"}}, f.name), h("small", {}, f.desc)),
+        h("div", {class: "bar", title: `${f.points} de ${f.max}`}, h("span", {style: {width: (f.points / f.max * 100) + "%", background: f.points ? `var(${f.points / f.max > .5 ? "--critical" : "--serious"})` : "transparent"}})),
+        h("div", {class: "num"}, f.available ? `${f.points.toFixed(0)}/${f.max}` : "sin datos")))))));
+  const rh = DATA.risk_history, riskBox = h("div"), benchBox = h("div");
+  let n = 504;
+  const draw = () => {
+    const k = Math.min(n, rh.dates.length), dates = sliceLast(rh.dates, k);
+    lineChart(riskBox, {dates, yMin: 0, yMax: 100, yfmt: v => v.toFixed(0), height: 220,
+      bands: [{from: 0, to: 25, color: css("--good")}, {from: 25, to: 45, color: css("--warning")}, {from: 45, to: 65, color: css("--serious")}, {from: 65, to: 100, color: css("--critical")}],
+      series: [{name: "Riesgo", values: sliceLast(rh.score, k), color: "--s1"}]});
+    lineChart(benchBox, {dates, height: 180, series: [{name: DATA.meta.benchmark, values: sliceLast(rh.bench, k), color: "--s2"}]});
+  };
+  el.append(h("div", {class: "card", style: {marginTop: "16px"}},
+    h("div", {class: "head"}, h("h2", {style: {margin: 0}}, "Nivel de riesgo a lo largo del tiempo"), h("span", {class: "sp"}),
+      ranges(v => { n = v; draw(); }, [["6M", 126], ["1A", 252], ["2A", 504], ["Todo", 1e9]], "2A")),
+    h("p", {class: "hint"}, "Zonas de fondo: verde = favorable, amarillo = neutral, naranja = precaución, rojo = defensivo. Debajo, el S&P 500 en el mismo periodo para comparar."),
+    riskBox, h("h3", {}, `Precio del ${DATA.meta.benchmark}`), benchBox));
+  redraws.peligros = draw;
+};
+
+/* ---------- BACKTEST ---------- */
+renderers.backtest = el => {
+  const B = DATA.backtest;
+  if (!B) { el.append(h("div", {class: "card empty"}, "No hay backtest en esta ejecución.")); return; }
+  const S = B.stats.strategy, BH = B.stats.buy_hold, bn = DATA.meta.benchmark;
+  const beat = S.cagr >= BH.cagr;
+  el.append(h("div", {class: "card", style: {borderLeft: `4px solid var(${beat ? "--good" : "--serious"})`}},
+    h("h2", {}, "Veredicto honesto"), h("p", {class: "lead"}, B.verdict),
+    h("p", {class: "mini", style: {marginTop: "8px"}}, `Periodo ${fmtDate(B.start)} → ${fmtDate(B.end)}. Las decisiones se toman al cierre y se ejecutan al día siguiente, con costes incluidos. Exposición media ${pct(B.avg_exposure, 0, false)}; rotación ${num(B.turnover, 1)} veces el capital al año.`)));
+  const eqBox = h("div"), ddBox = h("div");
+  const draw = () => {
+    lineChart(eqBox, {dates: B.dates, height: 280, yfmt: v => num(v * 100, 0), series: [
+      {name: "Estrategia", values: B.strategy, color: "--s1"}, {name: `Comprar y mantener ${bn}`, values: B.benchmark, color: "--s2"}]});
+    lineChart(ddBox, {dates: B.dates, height: 200, yMax: 0, yfmt: v => pct(v, 0), series: [
+      {name: "Estrategia", values: B.dd_strategy, color: "--s1"}, {name: `Comprar y mantener ${bn}`, values: B.dd_benchmark, color: "--s2"}]});
+  };
+  el.append(h("div", {class: "grid g2", style: {marginTop: "16px"}},
+    h("div", {class: "card"}, h("h2", {}, "Evolución de 100 invertidos"), legend([{name: "Estrategia", color: "--s1"}, {name: `Comprar y mantener ${bn}`, color: "--s2"}]), eqBox),
+    h("div", {class: "card"}, h("h2", {}, "Caídas desde máximos"), h("p", {class: "hint"}, "Cuánto se pierde desde el último máximo. Menos profundo = más cómodo de aguantar."),
+      legend([{name: "Estrategia", color: "--s1"}, {name: `Comprar y mantener ${bn}`, color: "--s2"}]), ddBox)));
+  const rows = [["Rentabilidad total", "total", pct, "Lo ganado en todo el periodo."], ["Rentabilidad anual", "cagr", pct, "Media anual compuesta."],
+    ["Volatilidad", "vol", v => pct(v, 1, false), "Cuánto oscila. Menos = más tranquilo."], ["Peor caída", "max_dd", pct, "La mayor pérdida desde un máximo."],
+    ["Sharpe", "sharpe", v => num(v, 2), "Rentabilidad por unidad de riesgo. >1 es muy bueno."], ["Sortino", "sortino", v => num(v, 2), "Como Sharpe, pero solo penaliza las caídas."],
+    ["Calmar", "calmar", v => num(v, 2), "Rentabilidad anual entre la peor caída."]];
+  el.append(h("div", {class: "card", style: {marginTop: "16px"}}, h("h2", {}, "Números"),
+    h("div", {class: "tablewrap"}, h("table", {}, h("thead", {}, h("tr", {}, h("th", {class: "l"}, "Métrica"), h("th", {}, "Estrategia"), h("th", {}, `Comprar y mantener ${bn}`), h("th", {class: "l"}, "Qué significa"))),
+      h("tbody", {}, rows.map(([l, k, f, d]) => h("tr", {style: {cursor: "default"}}, h("td", {class: "l"}, h("b", {}, l)), h("td", {}, f(S[k])), h("td", {}, f(BH[k])), h("td", {class: "l mini", style: {whiteSpace: "normal", minWidth: "180px"}}, d))))))));
+  redraws.backtest = draw;
+};
+
+/* ---------- HISTÓRICO ---------- */
+renderers.historico = el => {
+  const H = [...DATA.history].reverse(), price = Object.fromEntries(DATA.assets.map(a => [a.symbol, a.price]));
+  const bench = DATA.assets.find(a => a.symbol === DATA.meta.benchmark);
+  const perf = e => { // rentabilidad de la cartera propuesta ese día hasta hoy (sin stops, liquidez al 0%)
+    if (!e.plan.length) return 0;
+    let r = 0; for (const p of e.plan) { if (!price[p.symbol]) return null; r += p.weight * (price[p.symbol] / p.price - 1); } return r;
+  };
+  el.append(h("div", {class: "card"}, h("h2", {}, "Diario de recomendaciones"),
+    h("p", {class: "hint"}, "Cada día se guarda lo que dijo el bot. «Resultado hasta hoy» = cuánto habría ganado o perdido la cartera propuesta ese día, manteniéndola hasta hoy (sin stops). Sirve para comprobar si el bot acierta."),
+    H.length ? h("div", {class: "tablewrap"}, h("table", {}, h("thead", {}, h("tr", {}, h("th", {class: "l"}, "Fecha"), h("th", {class: "l"}, "Situación"), h("th", {}, "Riesgo"),
+      h("th", {}, "Invertir máx."), h("th", {class: "l"}, "Cartera propuesta"), h("th", {}, "Resultado hasta hoy"), h("th", {}, `${DATA.meta.benchmark} hasta hoy`))),
+      h("tbody", {}, H.map(e => h("tr", {style: {cursor: "default"}}, h("td", {class: "l"}, fmtDate(e.date), e.demo ? " (demo)" : ""),
+        h("td", {class: "l"}, badge(e.regime, (REGIME[e.regime] || REGIME.NEUTRAL).c)), h("td", {}, num(e.score, 0)), h("td", {}, pct(e.exposure, 0, false)),
+        h("td", {class: "l mini", style: {whiteSpace: "normal"}}, e.plan.length ? e.plan.map(p => `${p.symbol} ${pct(p.weight, 0, false)}`).join(" · ") : "Liquidez"),
+        h("td", {}, e.date === DATA.meta.date ? "—" : delta(perf(e))),
+        h("td", {}, e.date === DATA.meta.date || !bench ? "—" : delta(bench.price / e.bench_price - 1)))))))
+    : h("div", {class: "empty"}, "Aún no hay histórico. Se irá llenando cada día.")));
+};
+
+/* ---------- GUÍA ---------- */
+renderers.guia = el => {
+  const G = [
+    ["¿Qué es esto?", "Una web que se actualiza sola cada día laborable tras el cierre de Wall Street. Analiza 24 mercados (bolsa de EE. UU. y mundial, sectores, bonos, oro, petróleo y cripto), mide el peligro del mercado y propone un reparto del dinero."],
+    ["¿Cómo usarlo?", "1) Mira la Situación del mercado en Resumen. 2) Revisa la propuesta de cartera y sus stops. 3) Si algo no te cuadra, entra en Dónde invertir y lee por qué. 4) Comprueba en ¿Funciona? e Histórico si el sistema ha acertado antes de fiarte."],
+    ["Puntuación", "Número de −1 a +1. Combina tendencia (35%), momentum ajustado por volatilidad (35%), fuerza frente al S&P 500 (15%) y el estado de corto plazo (15%). Por encima de +0,25 es candidato a compra."],
+    ["Media de 200 sesiones", "El precio medio de los últimos ~10 meses. Estar por encima suele indicar tendencia alcista de fondo; por debajo, bajista."],
+    ["Momentum", "Cuánto ha subido o bajado un activo en los últimos meses. Los activos que vienen subiendo tienden a seguir haciéndolo durante un tiempo, aunque no siempre."],
+    ["RSI", "Mide si un activo ha subido o bajado demasiado rápido en las últimas semanas. Por encima de 70: recalentado. Por debajo de 30: muy castigado."],
+    ["Volatilidad", "Cuánto oscila el precio, en % anual. Bitcoin puede tener un 60–80 %; un fondo de bonos, un 5 %. El bot da menos peso a lo más volátil."],
+    ["Stop (ATR)", "Precio al que conviene vender para cortar pérdidas. Se calcula como el precio actual menos 2,5 veces el movimiento diario típico (ATR)."],
+    ["VIX", "El «índice del miedo»: la volatilidad que esperan los inversores. Por encima de 25, hay nervios; por encima de 35, pánico."],
+    ["Situación del mercado", "Favorable (riesgo < 25), Neutral (25–45), Precaución (45–65) y Defensivo (> 65). Cuanto peor, menos dinero recomienda invertir: 100 %, 80 %, 50 % o 25 %."],
+    ["Limitaciones", "El sistema sigue tendencias: suele fallar cuando el mercado cambia de dirección de golpe y en mercados sin rumbo. No predice noticias. Puede ganar menos que un fondo indexado (mira la pestaña ¿Funciona?). No es asesoramiento financiero."],
+  ];
+  el.append(h("div", {class: "card"}, h("h2", {}, "Guía rápida"), h("dl", {class: "glossary"}, G.map(([t, d]) => [h("dt", {}, t), h("dd", {}, d)]))));
+};
+
+/* ---------- arranque ---------- */
+function init() {
+  if (!DATA) { document.getElementById("app").append(h("div", {class: "card empty"}, "Sin datos.")); return; }
+  const M = DATA.meta;
+  const saved = localStorage.getItem("theme"); if (saved) document.documentElement.dataset.theme = saved;
+  $("#subtitle").textContent = `Cierre del ${fmtDate(M.date)}`;
+  $("#footmeta").textContent = `Datos: Yahoo Finance · Generado ${M.generated}` + (M.failed.length ? ` · Sin datos: ${M.failed.join(", ")}` : "") + (M.stale.length ? ` · Datos atrasados: ${M.stale.join(", ")}` : "");
+  const nav = $("#tabs"), app = $("#app");
+  if (M.demo) app.append(h("div", {class: "banner"}, "MODO DEMO: datos simulados, no reales. No tomes decisiones con esta página."));
+  for (const [id, label] of TABS) {
+    nav.append(h("button", {type: "button", role: "tab", "data-tab": id, onclick: () => showTab(id)}, label));
+    const sec = h("section", {class: "tab", id: "tab-" + id, role: "tabpanel"}); app.append(sec);
+    try { renderers[id](sec); } catch (e) { console.error(e); sec.append(h("div", {class: "card empty"}, "Error al mostrar esta sección: " + e.message)); }
+  }
+  showTab(location.hash.slice(1) || "resumen");
+  addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { const cur = location.hash.slice(1) || "resumen"; redraws[cur] && redraws[cur](); }, 150); });
+  $("#themeBtn").onclick = () => {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "light" : "dark"; localStorage.setItem("theme", document.documentElement.dataset.theme);
+    const cur = location.hash.slice(1) || "resumen"; redraws[cur] && redraws[cur]();
+  };
+}
+init();
+</script>
+</body>
+</html>
