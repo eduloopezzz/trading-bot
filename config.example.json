@@ -1,0 +1,10 @@
+{
+  "capital": 25000,
+  "max_positions": 5,
+  "max_weight": 0.25,
+  "target_vol": 0.10,
+  "atr_stop_mult": 2.5,
+  "min_score": 0.3,
+  "rebalance_days": 5,
+  "cost_bps": 10
+}
