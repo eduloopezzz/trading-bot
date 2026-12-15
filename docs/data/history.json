@@ -134,5 +134,37 @@
    "XLRE"
   ],
   "bench_price": 705.289978
+ },
+ {
+  "date": "2026-12-15",
+  "regime": "DEFENSIVO",
+  "score": 81.0,
+  "exposure": 0.25,
+  "demo": false,
+  "plan": [
+   {
+    "symbol": "XLV",
+    "weight": 0.052947,
+    "price": 176.490005
+   },
+   {
+    "symbol": "XLP",
+    "weight": 0.062041,
+    "price": 88.629997
+   },
+   {
+    "symbol": "XLRE",
+    "weight": 0.061201,
+    "price": 43.715
+   }
+  ],
+  "top": [
+   "XLV",
+   "XLP",
+   "XLRE",
+   "IEF",
+   "TLT"
+  ],
+  "bench_price": 695.600525
  }
 ]
