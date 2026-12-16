@@ -136,6 +136,43 @@
   "bench_price": 705.289978
  },
  {
+  "date": "2026-12-14",
+  "regime": "DEFENSIVO",
+  "score": 74.0,
+  "exposure": 0.25,
+  "demo": false,
+  "plan": [
+   {
+    "symbol": "XLV",
+    "weight": 0.03568,
+    "price": 178.399994
+   },
+   {
+    "symbol": "XLP",
+    "weight": 0.044525,
+    "price": 89.050003
+   },
+   {
+    "symbol": "XLY",
+    "weight": 0.046172,
+    "price": 115.43
+   },
+   {
+    "symbol": "XLRE",
+    "weight": 0.04354,
+    "price": 43.540001
+   }
+  ],
+  "top": [
+   "XLV",
+   "XLP",
+   "XLY",
+   "XLRE",
+   "IEF"
+  ],
+  "bench_price": 697.429993
+ },
+ {
   "date": "2026-12-15",
   "regime": "DEFENSIVO",
   "score": 81.0,
