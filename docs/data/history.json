@@ -203,5 +203,37 @@
    "TLT"
   ],
   "bench_price": 695.600525
+ },
+ {
+  "date": "2026-12-16",
+  "regime": "DEFENSIVO",
+  "score": 74.0,
+  "exposure": 0.25,
+  "demo": false,
+  "plan": [
+   {
+    "symbol": "XLP",
+    "weight": 0.061404,
+    "price": 87.720001
+   },
+   {
+    "symbol": "XLV",
+    "weight": 0.052902,
+    "price": 176.339996
+   },
+   {
+    "symbol": "XLRE",
+    "weight": 0.061264,
+    "price": 43.759998
+   }
+  ],
+  "top": [
+   "XLP",
+   "XLV",
+   "XLRE",
+   "IEF",
+   "USO"
+  ],
+  "bench_price": 696.150024
  }
 ]
