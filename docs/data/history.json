@@ -423,5 +423,52 @@
    "USO"
   ],
   "bench_price": 740.22998
+ },
+ {
+  "date": "2026-12-28",
+  "regime": "FAVORABLE",
+  "score": 4.0,
+  "exposure": 1.0,
+  "demo": false,
+  "plan": [
+   {
+    "symbol": "XLV",
+    "weight": 0.163215,
+    "price": 181.350006
+   },
+   {
+    "symbol": "XLRE",
+    "weight": 0.212346,
+    "price": 45.18
+   },
+   {
+    "symbol": "XLE",
+    "weight": 0.11214,
+    "price": 62.299999
+   },
+   {
+    "symbol": "XLP",
+    "weight": 0.160722,
+    "price": 89.290001
+   },
+   {
+    "symbol": "USO",
+    "weight": 0.0542,
+    "price": 135.5
+   },
+   {
+    "symbol": "XLF",
+    "weight": 0.134352,
+    "price": 55.98
+   }
+  ],
+  "top": [
+   "XLV",
+   "XLRE",
+   "XLE",
+   "XLP",
+   "USO"
+  ],
+  "bench_price": 738.580017
  }
 ]
